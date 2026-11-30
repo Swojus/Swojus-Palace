@@ -24,6 +24,6 @@ const EventSchema = new mongoose.Schema({
   },
   completed: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
-});
+}, { timestamps: { createdAt: false, updatedAt: true } });
 
 module.exports = mongoose.model("Event", EventSchema);

@@ -1,6 +1,7 @@
 import React from "react";
 import { RecordItem } from "../../src/types";
 import { normalizeVenueName } from "../../src/data/venues";
+import { formatDisplayDate } from "../utils/date";
 import {
   CalendarDays,
   Clock3,
@@ -48,25 +49,6 @@ export function EventCard({
   const isEnquiryEvent = event.eventSource === "Enquiry";
   const canManageBooking = !isCompleted && isBookedEvent;
   const canManageEnquiry = !isCompleted && isEnquiryEvent;
-  const formatDisplayDate = (value: string | null | undefined) => {
-    if (!value) return "";
-
-    const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (isoMatch) {
-      const [, year, month, day] = isoMatch;
-      return `${day}/${month}/${year}`;
-    }
-
-    const parsedDate = new Date(value);
-    if (!Number.isNaN(parsedDate.getTime())) {
-      const day = String(parsedDate.getDate()).padStart(2, "0");
-      const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
-      const year = parsedDate.getFullYear();
-      return `${day}/${month}/${year}`;
-    }
-
-    return value;
-  };
   const displayDate = formatDisplayDate(event.eventDate);
   const normalizedPhone = (event.phone ?? "")
     .replace(/\s+/g, "")

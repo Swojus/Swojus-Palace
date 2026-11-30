@@ -22,6 +22,8 @@ export type RecordItem = {
   eventTime?: string;
   eventType?: string;
   eventSource: RecordSource;
+  createdAt?: string;
+  updatedAt?: string;
   inventory?: InventoryItem[];
   completed?: boolean;
 };

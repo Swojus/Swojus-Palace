@@ -1,5 +1,6 @@
 import React from "react";
 import { RecordItem } from "../../src/types";
+import { formatDisplayDate } from "../utils/date";
 import {
   CalendarDays,
   Clock3,
@@ -30,6 +31,7 @@ export function EnquiryCard({
   const whatsappHref = normalizedPhone
     ? `https://wa.me/${normalizedPhone.replace(/^\+/, "")}`
     : "";
+  const displayDate = formatDisplayDate(enquiry.eventDate);
 
   return (
     <article className="card enquiry-card">
@@ -41,7 +43,7 @@ export function EnquiryCard({
           <h3>{enquiry.customerName ?? enquiry.name}</h3>
           <span className="date-pill">
             <Clock3 size={14} />
-            {enquiry.eventDate}
+            {displayDate}
           </span>
         </div>
       </div>

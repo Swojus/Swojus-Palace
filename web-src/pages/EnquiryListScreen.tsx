@@ -1,5 +1,4 @@
 import React from "react";
-import { sortRecordsByDateTime } from "../../src/data/mock";
 import { EnquiryCard, DateRangeFilter } from "../components";
 import { Users } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -21,6 +20,14 @@ import {
 import SearchFilter from "../components/SearchFilter";
 import apiFetch from "../utils/api";
 import { useAuth } from "../AuthContext";
+
+function getEnquiryActivityTime(record: {
+  createdAt?: string;
+  updatedAt?: string;
+}) {
+  const timestamp = Date.parse(record.updatedAt ?? record.createdAt ?? "");
+  return Number.isNaN(timestamp) ? null : timestamp;
+}
 
 export function EnquiryListScreen() {
   const navigate = useNavigate();
@@ -100,8 +107,8 @@ export function EnquiryListScreen() {
     };
   }, []);
 
-  const enquiries = sortRecordsByDateTime(
-    events.filter((record) => {
+  const enquiries = events
+    .filter((record) => {
       const recordId = record.id ?? record._id;
       const recordDate = record.eventDate;
       if (record.eventSource !== "Enquiry") return false;
@@ -125,8 +132,14 @@ export function EnquiryListScreen() {
           .toLowerCase()
           .includes(search.toLowerCase())
       );
-    }),
-  );
+    })
+    .sort((a, b) => {
+      const timeA = getEnquiryActivityTime(a);
+      const timeB = getEnquiryActivityTime(b);
+      if (timeA === null) return timeB === null ? 0 : 1;
+      if (timeB === null) return -1;
+      return timeB - timeA;
+    });
 
   const activeCount = enquiries.length;
   const showLoader = loading && events.length === 0;

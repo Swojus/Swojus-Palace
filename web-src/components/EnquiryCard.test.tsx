@@ -23,6 +23,8 @@ describe("EnquiryCard", () => {
       />,
     );
 
+    expect(screen.getByText("01/11/2026")).toBeInTheDocument();
+
     const convertButton = screen.getByRole("button", {
       name: "Convert enquiry",
     });
