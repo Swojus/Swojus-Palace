@@ -9,7 +9,7 @@ import {
 import apiFetch from "../utils/api";
 import { addStoredNotification } from "../../src/data/notificationLog";
 import type { RecordItem } from "../../src/types";
-import { CalendarDays, Save, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Save, X } from "lucide-react";
 import PersonIcon from "@mui/icons-material/Person";
 import {
   Box,
@@ -147,6 +147,7 @@ export function EventFormScreen({
   }
 
   function updateField(field: string, value: any) {
+    if (isReadOnly) return;
     setFormData((prev) => ({ ...prev, [field]: value }));
   }
 
@@ -368,6 +369,60 @@ export function EventFormScreen({
     "Others-410",
   ];
   const originalRooms = new Set<string>(existingEvent?.rooms ?? []);
+  const selectedRooms: string[] = Array.isArray(formData.rooms)
+    ? Array.from(
+        new Set(
+          formData.rooms.filter(
+            (room: unknown): room is string =>
+              typeof room === "string" && room.trim().length > 0,
+          ),
+        ),
+      )
+    : [];
+  const roomsSummary = (
+    <Box
+      role="region"
+      aria-label={isReadOnly ? "Rooms booked" : "Selected rooms"}
+      sx={{
+        p: 1.5,
+        border: "1px solid rgba(148,163,184,0.35)",
+        borderRadius: 2,
+        background: "#f8fafc",
+      }}
+    >
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        sx={{ mb: 1 }}
+      >
+        <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
+          {isReadOnly ? "Rooms booked" : "Selected rooms"}
+        </Typography>
+        <Chip
+          size="small"
+          label={`${selectedRooms.length} ${selectedRooms.length === 1 ? "room" : "rooms"}`}
+          sx={{ fontWeight: 700 }}
+        />
+      </Stack>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+        {selectedRooms.length > 0 ? (
+          selectedRooms.map((room) => (
+            <Chip
+              key={room}
+              label={room}
+              size="small"
+              variant="outlined"
+            />
+          ))
+        ) : (
+          <Typography variant="body2" color="text.secondary">
+            {isReadOnly ? "No rooms booked" : "No rooms selected"}
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  );
   const [roomsAnchorEl, setRoomsAnchorEl] = React.useState<null | HTMLElement>(
     null,
   );
@@ -488,24 +543,11 @@ export function EventFormScreen({
   return (
     <Box sx={{ maxWidth: 600, mx: "auto", my: 0 }}>
       <form onSubmit={handleSubmit} autoComplete="off">
-        {isReadOnly && (
-          <Button
-            variant="outlined"
-            onClick={() => navigate(-1)}
-            sx={{ mb: 1.5 }}
-          >
-            Back
-          </Button>
-        )}
         {saveError && (
           <Typography role="alert" color="error" sx={{ mb: 1.5 }}>
             {saveError}
           </Typography>
         )}
-        <fieldset
-          disabled={isReadOnly}
-          style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
-        >
         <Card
           sx={{
             mb: 3,
@@ -585,6 +627,11 @@ export function EventFormScreen({
             }}
           />
           <CardContent>
+            <fieldset
+              className={isReadOnly ? "event-form-readonly-fields" : undefined}
+              disabled={isReadOnly}
+              style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
+            >
             <Stack spacing={2}>
               <Box
                 sx={{
@@ -739,7 +786,7 @@ export function EventFormScreen({
                           onChange={(e) =>
                             updateField("eventTime", e.target.value)
                           }
-                          disabled={isManagerRoomEdit}
+                          disabled={isManagerRoomEdit || isReadOnly}
                           InputLabelProps={{ shrink: true }}
                           required
                           fullWidth
@@ -755,7 +802,7 @@ export function EventFormScreen({
                 placeholder="Customer name"
                 value={formData.customer}
                 onChange={(e) => updateField("customer", e.target.value)}
-                disabled={isManagerRoomEdit}
+                disabled={isManagerRoomEdit || isReadOnly}
                 required
                 fullWidth
                 sx={prefillFieldSx}
@@ -767,7 +814,7 @@ export function EventFormScreen({
                 onChange={(e) =>
                   updateField("phone", sanitizePhoneInput(e.target.value))
                 }
-                disabled={isManagerRoomEdit}
+                disabled={isManagerRoomEdit || isReadOnly}
                 required
                 fullWidth
                 inputProps={{
@@ -784,7 +831,7 @@ export function EventFormScreen({
                 onChange={(e) =>
                   updateField("altPhone", sanitizePhoneInput(e.target.value))
                 }
-                disabled={isManagerRoomEdit}
+                disabled={isManagerRoomEdit || isReadOnly}
                 fullWidth
                 inputProps={{
                   maxLength: 10,
@@ -841,8 +888,12 @@ export function EventFormScreen({
                   </MenuItem>
                 ))}
               </TextField>
-              {/* Group-wise Multi-Select Dropdown for Rooms */}
-              <FormControl fullWidth required sx={prefillFieldSx}>
+              {isReadOnly ? (
+                roomsSummary
+              ) : (
+                <>
+                  {/* Group-wise Multi-Select Dropdown for Rooms */}
+                  <FormControl fullWidth required sx={prefillFieldSx}>
                 <InputLabel
                   id="rooms-multiselect-label"
                   htmlFor="rooms-multiselect-input"
@@ -858,7 +909,11 @@ export function EventFormScreen({
                   // placeholder reverted
                   endAdornment={
                     <IconButton
-                      onClick={(e) => setRoomsAnchorEl(e.currentTarget)}
+                      onClick={
+                        isReadOnly
+                          ? undefined
+                          : (e) => setRoomsAnchorEl(e.currentTarget)
+                      }
                       edge="end"
                       size="small"
                       disabled={isReadOnly}
@@ -876,7 +931,7 @@ export function EventFormScreen({
                 />
               </FormControl>
               <Popover
-                open={Boolean(roomsAnchorEl)}
+                open={Boolean(roomsAnchorEl) && !isReadOnly}
                 anchorEl={roomsAnchorEl}
                 onClose={() => setRoomsAnchorEl(null)}
                 anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
@@ -898,6 +953,7 @@ export function EventFormScreen({
                   <Box sx={{ mb: 1 }}>
                     <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
                       <Checkbox
+                        disabled={isReadOnly}
                         checked={phase1Rooms.every((r) =>
                           formData.rooms.includes(r),
                         )}
@@ -959,7 +1015,8 @@ export function EventFormScreen({
                               );
                             }}
                             disabled={
-                              isManagerRoomEdit && originalRooms.has(room)
+                              isReadOnly ||
+                              (isManagerRoomEdit && originalRooms.has(room))
                             }
                             size="small"
                           />
@@ -976,6 +1033,7 @@ export function EventFormScreen({
                   <Box sx={{ mb: 1 }}>
                     <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
                       <Checkbox
+                        disabled={isReadOnly}
                         checked={phase2Rooms.every((r) =>
                           formData.rooms.includes(r),
                         )}
@@ -1037,7 +1095,8 @@ export function EventFormScreen({
                               );
                             }}
                             disabled={
-                              isManagerRoomEdit && originalRooms.has(room)
+                              isReadOnly ||
+                              (isManagerRoomEdit && originalRooms.has(room))
                             }
                             size="small"
                           />
@@ -1054,6 +1113,7 @@ export function EventFormScreen({
                   <Box>
                     <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
                       <Checkbox
+                        disabled={isReadOnly}
                         checked={othersRooms.every((r) =>
                           formData.rooms.includes(r),
                         )}
@@ -1117,7 +1177,8 @@ export function EventFormScreen({
                               );
                             }}
                             disabled={
-                              isManagerRoomEdit && originalRooms.has(room)
+                              isReadOnly ||
+                              (isManagerRoomEdit && originalRooms.has(room))
                             }
                             size="small"
                           />
@@ -1131,6 +1192,9 @@ export function EventFormScreen({
                   </Box>
                 </Box>
               </Popover>
+              {roomsSummary}
+                </>
+              )}
               <Box>
                 <Box sx={sectionBodySx}>
                   <Box
@@ -1169,7 +1233,7 @@ export function EventFormScreen({
                             type="button"
                             role="button"
                             aria-pressed={isSelected}
-                            disabled={isManagerRoomEdit}
+                            disabled={isManagerRoomEdit || isReadOnly}
                             onClick={() => updateField("eventSource", option)}
                             sx={{
                               flex: 1,
@@ -1203,7 +1267,9 @@ export function EventFormScreen({
                   </Box>
                 </Box>
               </Box>
-              <Stack
+            </Stack>
+            </fieldset>
+            <Stack
                 direction="row"
                 spacing={1.5}
                 justifyContent="flex-end"
@@ -1215,14 +1281,49 @@ export function EventFormScreen({
                     : "1.5px solid rgba(39,48,66,0.12)",
                 }}
               >
-                {!isReadOnly && (
+                {isReadOnly ? (
+                  <Button
+                    variant="outlined"
+                    type="button"
+                    startIcon={<ArrowLeft size={16} />}
+                    onClick={() => navigate(-1)}
+                    sx={{
+                      px: 2.25,
+                      py: 0.9,
+                      borderRadius: 2,
+                      fontWeight: 700,
+                      textTransform: "none",
+                      background: "rgba(255,255,255,0.72)",
+                      borderColor: "rgba(143,99,31,0.35)",
+                      "&:hover": {
+                        background: "rgba(212,160,23,0.1)",
+                        borderColor: "var(--brand)",
+                      },
+                    }}
+                  >
+                    Back
+                  </Button>
+                ) : (
                   <>
                     <Button
                       variant="outlined"
                       color="secondary"
+                      type="button"
                       startIcon={<X size={16} />}
                       onClick={() => navigate(-1)}
-                      sx={{ px: 2.25, py: 0.8 }}
+                      sx={{
+                        px: 2.25,
+                        py: 0.9,
+                        borderRadius: 2,
+                        fontWeight: 700,
+                        textTransform: "none",
+                        background: "rgba(255,255,255,0.72)",
+                        borderColor: "rgba(143,99,31,0.35)",
+                        "&:hover": {
+                          background: "rgba(212,160,23,0.1)",
+                          borderColor: "var(--brand)",
+                        },
+                      }}
                     >
                       Cancel
                     </Button>
@@ -1231,7 +1332,19 @@ export function EventFormScreen({
                       color="primary"
                       type="submit"
                       startIcon={<Save size={16} />}
-                      sx={{ px: 2.25, py: 0.8 }}
+                      sx={{
+                        px: 2.5,
+                        py: 0.9,
+                        borderRadius: 2,
+                        fontWeight: 800,
+                        textTransform: "none",
+                        boxShadow: "0 8px 18px rgba(166,120,12,0.22)",
+                        transition: "transform 0.18s ease, box-shadow 0.18s ease",
+                        "&:hover": {
+                          transform: "translateY(-1px)",
+                          boxShadow: "0 10px 20px rgba(166,120,12,0.28)",
+                        },
+                      }}
                     >
                       {isManagerRoomEdit
                         ? "Save Rooms"
@@ -1242,10 +1355,8 @@ export function EventFormScreen({
                   </>
                 )}
               </Stack>
-            </Stack>
           </CardContent>
         </Card>
-        </fieldset>
       </form>
     </Box>
   );

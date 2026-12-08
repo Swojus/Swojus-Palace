@@ -191,6 +191,11 @@ describe("EventFormScreen", () => {
     expect(roomCheckboxes[1]).toBeDisabled();
     expect(roomCheckboxes[2]).not.toBeDisabled();
     fireEvent.click(roomCheckboxes[2]);
+    expect(await screen.findByText("2 rooms")).toBeInTheDocument();
+    fireEvent.click(roomCheckboxes[2]);
+    expect(await screen.findByText("1 room")).toBeInTheDocument();
+    fireEvent.click(roomCheckboxes[2]);
+    expect(await screen.findByText("2 rooms")).toBeInTheDocument();
     fireEvent.click(await screen.findByText("Save Rooms"));
 
     await waitFor(() => {
@@ -215,7 +220,7 @@ describe("EventFormScreen", () => {
       customerName: "Test Customer",
       phone: "9876543210",
       venue: "PADMA",
-      rooms: ["Phase 1-101"],
+      rooms: ["Phase 1-101", "Phase 1-102"],
       eventType: "Wedding",
       inventory: [],
     };
@@ -226,7 +231,7 @@ describe("EventFormScreen", () => {
       }) as Response,
     );
 
-    render(
+    const { container } = render(
       <MemoryRouter initialEntries={["/events/booking-1/view"]}>
         <Routes>
           <Route
@@ -240,8 +245,24 @@ describe("EventFormScreen", () => {
     expect(
       await screen.findByRole("combobox", { name: /event type/i }),
     ).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("combobox", { name: /venue/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(screen.queryByRole("textbox", { name: /rooms/i })).toBeNull();
+    expect(screen.getByText("Rooms booked")).toBeInTheDocument();
+    expect(await screen.findByText("2 rooms")).toBeInTheDocument();
+    expect(screen.getByText("Phase 1-101")).toBeInTheDocument();
+    expect(screen.getByText("Phase 1-102")).toBeInTheDocument();
     expect(screen.queryByLabelText(/title/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
+    const backButton = screen.getByRole("button", { name: "Back" });
+    expect(backButton).toBeInTheDocument();
+    expect(backButton.closest(".MuiCard-root")).not.toBeNull();
+    expect(backButton.closest("fieldset")).toBeNull();
+    expect(backButton).not.toBeDisabled();
+    expect(screen.getByRole("textbox", { name: /customer/i })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: /phone/i })).toBeDisabled();
+    expect(container.querySelector('input[type="time"]')).toBeDisabled();
     expect(
       screen.queryByRole("button", { name: /create|update|save rooms/i }),
     ).not.toBeInTheDocument();
