@@ -1620,9 +1620,13 @@ tr:last-child td {
 }
 
 .topbar {
-  background: linear-gradient(110deg, #493522 0%, #3b2b1d 58%, #2f241a 100%) !important;
+  background: linear-gradient(
+    180deg,
+    var(--header) 0%,
+    var(--header-deep) 100%
+  ) !important;
   border-bottom-color: rgba(226, 182, 59, 0.46);
-  box-shadow: 0 6px 20px rgba(34, 24, 13, 0.3);
+  box-shadow: 0 6px 20px rgba(12, 18, 28, 0.28);
 }
 
 .topbar .brand-pill img,
@@ -1668,9 +1672,13 @@ tr:last-child td {
 }
 
 .bottom-tabs {
-  background: linear-gradient(110deg, #493522 0%, #3b2b1d 58%, #2f241a 100%) !important;
+  background: linear-gradient(
+    180deg,
+    var(--header) 0%,
+    var(--header-deep) 100%
+  ) !important;
   border-top-color: rgba(226, 182, 59, 0.46) !important;
-  box-shadow: 0 -6px 20px rgba(34, 24, 13, 0.28) !important;
+  box-shadow: 0 -6px 20px rgba(17, 24, 39, 0.28) !important;
 }
 
 .tab-link {
