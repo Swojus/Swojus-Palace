@@ -7,6 +7,7 @@ import SearchFilter from "../components/SearchFilter";
 import apiFetch from "../utils/api";
 import { useNavigate } from "react-router-dom";
 import { normalizeVenueName } from "../../src/data/venues";
+import { useAuth } from "../AuthContext";
 
 function toLocalIsoDate(date: Date) {
   const year = date.getFullYear();
@@ -17,6 +18,7 @@ function toLocalIsoDate(date: Date) {
 
 export function PendingEventsScreen() {
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const [search, setSearch] = React.useState("");
   const [events, setEvents] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -39,7 +41,9 @@ export function PendingEventsScreen() {
     };
   }, []);
 
-  const todayKey = toLocalIsoDate(new Date());
+  const pendingDate = new Date();
+  pendingDate.setDate(pendingDate.getDate() - 1);
+  const pendingDateKey = toLocalIsoDate(pendingDate);
   const pendingEvents = sortRecordsByDateTime(
     events.filter((event) => {
       const eventDate = event.eventDate?.slice(0, 10);
@@ -47,7 +51,7 @@ export function PendingEventsScreen() {
         event.eventSource !== "Booking" ||
         event.completed === true ||
         !eventDate ||
-        eventDate >= todayKey
+        eventDate >= pendingDateKey
       ) {
         return false;
       }
@@ -122,16 +126,21 @@ export function PendingEventsScreen() {
               <EventCard
                 key={eventId ?? index}
                 event={event}
-                showCheckOut
+                readOnly={!isAdmin}
                 onView={() => {
                   if (eventId) navigate(`/events/${eventId}/view`);
                 }}
-                onEdit={() => {
-                  if (eventId) navigate(`/events/${eventId}/edit`);
-                }}
-                onCheckOut={() => {
-                  if (eventId) navigate(`/events/${eventId}/check-out`);
-                }}
+                {...(isAdmin
+                  ? {
+                      onEdit: () => {
+                        if (eventId) navigate(`/events/${eventId}/edit`);
+                      },
+                      onCheckOut: () => {
+                        if (eventId) navigate(`/events/${eventId}/check-out`);
+                      },
+                      showCheckOut: true,
+                    }
+                  : {})}
               />
             );
           })}

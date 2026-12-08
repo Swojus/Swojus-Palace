@@ -106,7 +106,8 @@ function AppRouter({ onReady }: { onReady: () => void }) {
 }
 
 function AppInner({ onLogout }: { onLogout: () => void }) {
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
+  const canViewPendingEvents = isAdmin || user?.roleId === 2;
 
   return (
     <MuhurtProvider>
@@ -136,7 +137,7 @@ function AppInner({ onLogout }: { onLogout: () => void }) {
           <Route
             path="/pending"
             element={
-              isAdmin ? (
+              canViewPendingEvents ? (
                 <PendingEventsScreen />
               ) : (
                 <Navigate to="/events" replace />

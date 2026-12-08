@@ -22,6 +22,7 @@ import {
 type EventCardProps = {
   event: RecordItem;
   mode?: "booked" | "completed";
+  readOnly?: boolean;
   onClick?: () => void;
   onView?: () => void;
   onEdit?: () => void;
@@ -35,6 +36,7 @@ type EventCardProps = {
 export function EventCard({
   event,
   mode = "booked",
+  readOnly = false,
   onClick,
   onView,
   onEdit,
@@ -47,8 +49,8 @@ export function EventCard({
   const isCompleted = mode === "completed";
   const isBookedEvent = event.eventSource === "Booking";
   const isEnquiryEvent = event.eventSource === "Enquiry";
-  const canManageBooking = !isCompleted && isBookedEvent;
-  const canManageEnquiry = !isCompleted && isEnquiryEvent;
+  const canManageBooking = !isCompleted && isBookedEvent && !readOnly;
+  const canManageEnquiry = !isCompleted && isEnquiryEvent && !readOnly;
   const displayDate = formatDisplayDate(event.eventDate);
   const normalizedPhone = (event.phone ?? "")
     .replace(/\s+/g, "")

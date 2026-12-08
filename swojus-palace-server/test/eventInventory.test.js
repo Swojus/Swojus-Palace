@@ -12,12 +12,16 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function authenticateManager() {
+function authenticate(roleId = 2) {
   const userId = new mongoose.Types.ObjectId();
   jest.spyOn(User, "findById").mockReturnValue({
     select: jest.fn().mockResolvedValue({ _id: userId }),
   });
-  return jwt.sign({ userId, roleId: 2 }, jwtSecret);
+  return jwt.sign({ userId, roleId }, jwtSecret);
+}
+
+function authenticateManager() {
+  return authenticate(2);
 }
 
 function getLocalDateKey(offsetDays) {
@@ -117,12 +121,12 @@ test("check-out is rejected before the event date", async () => {
 
   expect(response.statusCode).toBe(400);
   expect(response.body.error).toBe(
-    "Checkout is only available on the event date and the following day.",
+    "Cannot complete checkout before the event date.",
   );
   expect(event.save).not.toHaveBeenCalled();
 });
 
-test("check-out is rejected more than one day after the event", async () => {
+test("manager check-out is rejected more than one day after the event", async () => {
   const eventId = new mongoose.Types.ObjectId();
   const event = {
     _id: eventId,
@@ -137,6 +141,29 @@ test("check-out is rejected more than one day after the event", async () => {
     .set("Authorization", `Bearer ${authenticateManager()}`)
     .send({ returnedCounts: {} });
 
-  expect(response.statusCode).toBe(400);
+  expect(response.statusCode).toBe(403);
+  expect(response.body.error).toBe(
+    "Admin approval is required for checkout after the day following the event.",
+  );
   expect(event.save).not.toHaveBeenCalled();
+});
+
+test("admin can check out more than one day after the event", async () => {
+  const eventId = new mongoose.Types.ObjectId();
+  const event = {
+    _id: eventId,
+    eventDate: getLocalDateKey(-2),
+    inventory: [],
+    save: jest.fn().mockResolvedValue(),
+  };
+  jest.spyOn(Event, "findById").mockResolvedValue(event);
+
+  const response = await request(app)
+    .post(`/api/events/${eventId}/checkout`)
+    .set("Authorization", `Bearer ${authenticate(1)}`)
+    .send({ returnedCounts: {} });
+
+  expect(response.statusCode).toBe(200);
+  expect(event.completed).toBe(true);
+  expect(event.save).toHaveBeenCalled();
 });

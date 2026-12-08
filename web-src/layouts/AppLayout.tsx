@@ -64,7 +64,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   const closeMenu = () => setMenuOpen(false);
 
-  const { isAdmin, logout } = useAuth();
+  const { isAdmin, user, logout } = useAuth();
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -116,7 +116,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, [isAdmin]);
 
   const sideMenuItems: NavItem[] = [
-    ...(isAdmin
+    ...(isAdmin || user?.roleId === 2
       ? [{ to: "/pending", label: "Pending Events", icon: CalendarClock }]
       : []),
     { to: "/inventory", label: "Inventory", icon: LayoutGrid },

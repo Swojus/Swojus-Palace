@@ -1,5 +1,5 @@
 import React from "react";
-import { isRecordCompleted, sortRecordsByDateTime } from "../../src/data/mock";
+import { sortRecordsByDateTime } from "../../src/data/mock";
 import apiFetch from "../utils/api";
 import { EventCard, DateRangeFilter, LoadingState } from "../components";
 import { useAuth } from "../AuthContext";
@@ -71,15 +71,17 @@ export function BookedEventsScreen() {
   const [search, setSearch] = React.useState("");
   const [events, setEvents] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const earliestBookedDate = new Date();
+  earliestBookedDate.setDate(earliestBookedDate.getDate() - 1);
+  const earliestBookedDateKey = toLocalIsoDate(earliestBookedDate);
 
   const filteredEvents = [...events]
     .filter((record) => {
       if (record.eventSource !== "Booking") return false;
-      if (isRecordCompleted(record)) return false;
+      if (record.completed === true) return false;
       if (record.eventDate) {
         const recordDateKey = record.eventDate.slice(0, 10);
-        const todayKey = toLocalIsoDate(new Date());
-        if (recordDateKey < todayKey) return false;
+        if (recordDateKey < earliestBookedDateKey) return false;
         if (fromDate) {
           const fromKey = toLocalIsoDate(fromDate);
           if (recordDateKey < fromKey) return false;

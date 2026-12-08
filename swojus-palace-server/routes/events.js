@@ -183,13 +183,20 @@ router.post("/:id/checkout", authMiddleware, async (req, res) => {
   const lastAllowedCheckoutDate = eventDate ? new Date(eventDate) : null;
   lastAllowedCheckoutDate?.setDate(lastAllowedCheckoutDate.getDate() + 1);
 
+  if (eventDate && eventDate > today) {
+    return res.status(400).json({
+      error: "Cannot complete checkout before the event date.",
+    });
+  }
+
   if (
     eventDate &&
-    (eventDate > today ||
-      (lastAllowedCheckoutDate && today > lastAllowedCheckoutDate))
+    lastAllowedCheckoutDate &&
+    today > lastAllowedCheckoutDate &&
+    req.user.roleId !== 1
   ) {
-    return res.status(400).json({
-      error: "Checkout is only available on the event date and the following day.",
+    return res.status(403).json({
+      error: "Admin approval is required for checkout after the day following the event.",
     });
   }
 

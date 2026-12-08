@@ -57,7 +57,7 @@ function iconForItem(name: string) {
 
 export function CheckOutScreen() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const actorName = user?.name || user?.email || "User";
   const location = useLocation();
   const params = useParams();
@@ -91,11 +91,16 @@ export function CheckOutScreen() {
   today.setHours(0, 0, 0, 0);
   const lastAllowedCheckoutDate = eventDate ? new Date(eventDate) : null;
   lastAllowedCheckoutDate?.setDate(lastAllowedCheckoutDate.getDate() + 1);
-  const isCheckoutDateUnavailable = Boolean(
-    eventDate &&
-      (eventDate > today ||
-        (lastAllowedCheckoutDate && today > lastAllowedCheckoutDate)),
+  const isBeforeEventDate = Boolean(eventDate && eventDate > today);
+  const isPastCheckoutGracePeriod = Boolean(
+    lastAllowedCheckoutDate && today > lastAllowedCheckoutDate,
   );
+  const isCheckoutDateUnavailable = Boolean(
+    isBeforeEventDate || (isPastCheckoutGracePeriod && !isAdmin),
+  );
+  const checkoutUnavailableMessage = isBeforeEventDate
+    ? "Cannot complete checkout before the event date."
+    : "Admin approval is required for checkout after the day following the event.";
   const [checkoutError, setCheckoutError] = React.useState("");
 
   const rows = React.useMemo<CheckoutRow[]>(
@@ -147,9 +152,7 @@ export function CheckOutScreen() {
 
   const completeCheckOut = () => {
     if (isCheckoutDateUnavailable) {
-      setCheckoutError(
-        "Checkout is only available on the event date and the following day.",
-      );
+      setCheckoutError(checkoutUnavailableMessage);
       return;
     }
 
@@ -250,7 +253,7 @@ export function CheckOutScreen() {
           }}
           role="alert"
         >
-          Checkout is only available on the event date and the following day.
+          {checkoutUnavailableMessage}
         </div>
       )}
 
