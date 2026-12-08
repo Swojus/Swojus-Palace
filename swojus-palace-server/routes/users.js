@@ -1,8 +1,10 @@
 const express = require("express");
 const router = express.Router();
+const bcrypt = require("bcrypt");
 const User = require("../models/User");
 const RefreshToken = require("../models/RefreshToken");
 const { authMiddleware, requireAdmin } = require("../middleware/auth");
+const { getPasswordValidationError } = require("../utils/password");
 
 // GET /api/users - admin only
 router.get("/", authMiddleware, requireAdmin, async (req, res) => {
@@ -33,6 +35,30 @@ router.patch("/:id/approve", authMiddleware, requireAdmin, async (req, res) => {
     approved: user.isApproved,
   });
 });
+
+router.patch(
+  "/:id/reset-password",
+  authMiddleware,
+  requireAdmin,
+  async (req, res) => {
+    const passwordError = getPasswordValidationError(req.body?.password);
+    if (passwordError) {
+      return res.status(400).json({ error: passwordError });
+    }
+    const { password } = req.body;
+
+    const user = await User.findById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    user.password = await bcrypt.hash(password, 10);
+    await user.save();
+    await RefreshToken.deleteMany({ userId: user._id });
+
+    return res.json({ ok: true });
+  },
+);
 
 router.delete("/:id", authMiddleware, requireAdmin, async (req, res) => {
   try {

@@ -39,7 +39,7 @@ html {
   z-index: 1;
   background: linear-gradient(180deg, #f4f3f1 0%, #eeefee 100%);
   backdrop-filter: blur(2px);
-  padding-top: 74px;
+  padding-top: 56px;
   padding-bottom: 0;
   border-left: 1px solid rgba(255, 255, 255, 0.08);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
@@ -56,7 +56,7 @@ html {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   background: transparent;
-  padding: 0.9rem 0.9rem 5rem;
+  padding: 0.65rem 0.9rem 5rem;
 }
 
 .stack {

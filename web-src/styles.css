@@ -860,7 +860,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.52rem 1rem;
+  padding: 0.4rem 0.85rem;
   background: linear-gradient(
     180deg,
     var(--header) 0%,
@@ -1583,6 +1583,19 @@ tr:last-child td {
 
   .tab-label {
     font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar,
+  .bottom-tabs {
+    width: 100vw;
+    left: 0;
+    transform: none;
+  }
+
+  .bottom-tabs {
+    border-radius: 0;
   }
 }
 

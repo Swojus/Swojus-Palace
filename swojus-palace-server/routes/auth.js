@@ -5,6 +5,7 @@ const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const User = require("../models/User");
 const RefreshToken = require("../models/RefreshToken");
+const { getPasswordValidationError } = require("../utils/password");
 
 const jwtSecret =
   process.env.JWT_SECRET || "change_this_super_secret_or_set_in_env";
@@ -79,6 +80,11 @@ router.post("/register", async (req, res) => {
   const { name, email, password, phone } = req.body;
   if (!email || !password || !name)
     return res.status(400).json({ error: "Missing fields" });
+
+  const passwordError = getPasswordValidationError(password);
+  if (passwordError) {
+    return res.status(400).json({ error: passwordError });
+  }
 
   const normalizedPhone = (phone || "").replace(/\D/g, "").slice(0, 10);
   if (!/^\d{10}$/.test(normalizedPhone)) {

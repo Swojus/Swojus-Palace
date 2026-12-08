@@ -651,7 +651,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.52rem 1rem;
+  padding: 0.4rem 0.85rem;
   background: linear-gradient(
     180deg,
     rgba(22, 28, 35, 0.98) 0%,
@@ -731,6 +731,14 @@
   padding: 0;
   min-width: 0;
   flex: 1;
+}
+.topbar .brand-mark-only {
+  margin: 0;
+  padding: 0;
+}
+.topbar .brand-pill img {
+  width: 38px;
+  height: 38px;
 }
 .topbar-header-logo {
   width: min(170px, 46vw);

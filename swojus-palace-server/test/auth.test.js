@@ -30,6 +30,20 @@ test("POST /api/auth/login should authenticate seeded user", async () => {
   expect(res.headers["set-cookie"]).toBeDefined();
 });
 
+test("POST /api/auth/register requires a number and special character", async () => {
+  const res = await request(app).post("/api/auth/register").send({
+    name: "New User",
+    email: "new-user@example.com",
+    phone: "8485834013",
+    password: "letters-only",
+  });
+
+  expect(res.statusCode).toBe(400);
+  expect(res.body.error).toBe(
+    "Password must be at least 8 characters and include at least one number and one special character.",
+  );
+});
+
 test("POST /api/auth/login should reject unapproved users with admin approval message", async () => {
   const password = "TestPass123";
   const hashed = await bcrypt.hash(password, 10);

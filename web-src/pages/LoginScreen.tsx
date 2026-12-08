@@ -23,6 +23,10 @@ import {
 } from "@mui/material";
 import logo from "../assets/app-icon.png";
 import { useAuth } from "../AuthContext";
+import {
+  getPasswordValidationError,
+  PASSWORD_REQUIREMENTS_MESSAGE,
+} from "../utils/password";
 
 type LoginScreenProps = {
   onLogin: () => void;
@@ -112,6 +116,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
     if (!isPhone(signUpData.phone)) {
       setSignUpError("Phone number must be exactly 10 digits.");
+      return;
+    }
+
+    const passwordError = getPasswordValidationError(signUpData.password);
+    if (passwordError) {
+      setSignUpError(passwordError);
       return;
     }
 
@@ -538,6 +548,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                       placeholder="Create a strong password"
                       required
                       fullWidth
+                      helperText={PASSWORD_REQUIREMENTS_MESSAGE}
                       InputProps={{
                         startAdornment: (
                           <InputAdornment position="start">

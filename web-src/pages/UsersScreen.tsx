@@ -15,10 +15,16 @@ import {
   DialogTitle,
   Button,
   Alert,
+  TextField,
+  InputAdornment,
 } from "@mui/material";
-import { Check, Trash2, X } from "lucide-react";
+import { Check, Eye, EyeOff, KeyRound, Trash2, X } from "lucide-react";
 import apiFetch from "../utils/api";
 import { useAuth } from "../AuthContext";
+import {
+  getPasswordValidationError,
+  PASSWORD_REQUIREMENTS_MESSAGE,
+} from "../utils/password";
 
 export function UsersScreen() {
   const { isAdmin } = useAuth();
@@ -26,6 +32,13 @@ export function UsersScreen() {
   const [loading, setLoading] = React.useState(true);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<any | null>(null);
+  const [resetTarget, setResetTarget] = React.useState<any | null>(null);
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [showNewPassword, setShowNewPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
+  const [resetError, setResetError] = React.useState("");
+  const [successMessage, setSuccessMessage] = React.useState("");
   const [errorMessage, setErrorMessage] = React.useState("");
 
   const loadUsers = React.useCallback(() => {
@@ -99,6 +112,62 @@ export function UsersScreen() {
     }
   };
 
+  const handleResetPassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!resetTarget) return;
+
+    const passwordError = getPasswordValidationError(newPassword);
+    if (passwordError) {
+      setResetError(passwordError);
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setResetError("Passwords do not match.");
+      return;
+    }
+
+    const userId = String(resetTarget._id || resetTarget.id);
+    setBusyId(userId);
+    setResetError("");
+    setErrorMessage("");
+    setSuccessMessage("");
+    try {
+      const response = await apiFetch(
+        `/api/users/${userId}/reset-password`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: newPassword }),
+        },
+      );
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || "Unable to reset password.");
+      }
+
+      setResetTarget(null);
+      setNewPassword("");
+      setConfirmPassword("");
+      setSuccessMessage("Password reset successfully.");
+    } catch (error) {
+      setResetError(
+        error instanceof Error ? error.message : "Unable to reset password.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const closeResetDialog = () => {
+    if (busyId) return;
+    setResetTarget(null);
+    setNewPassword("");
+    setConfirmPassword("");
+    setShowNewPassword(false);
+    setShowConfirmPassword(false);
+    setResetError("");
+  };
+
   return (
     <Box sx={{ maxWidth: 900, mx: "auto", mt: 3, px: 2 }}>
       <Typography variant="h5" fontWeight={800} sx={{ mb: 2 }}>
@@ -107,6 +176,15 @@ export function UsersScreen() {
       {errorMessage && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErrorMessage("")}>
           {errorMessage}
+        </Alert>
+      )}
+      {successMessage && (
+        <Alert
+          severity="success"
+          sx={{ mb: 2 }}
+          onClose={() => setSuccessMessage("")}
+        >
+          {successMessage}
         </Alert>
       )}
       <Stack spacing={1.25}>
@@ -246,6 +324,33 @@ export function UsersScreen() {
 
                       {isAdmin && u.roleId !== 1 && (
                         <Stack direction="row" spacing={1} alignItems="center">
+                          <Tooltip title="Reset password">
+                            <span>
+                              <IconButton
+                                size="small"
+                                color="primary"
+                                aria-label={`Reset password for ${u.name || u.email}`}
+                                onClick={() => {
+                                  setResetTarget(u);
+                                  setNewPassword("");
+                                  setConfirmPassword("");
+                                  setShowNewPassword(false);
+                                  setShowConfirmPassword(false);
+                                  setResetError("");
+                                  setSuccessMessage("");
+                                }}
+                                disabled={isBusy}
+                                sx={{
+                                  border: "1px solid rgba(59, 130, 246, 0.2)",
+                                  backgroundColor: "rgba(59, 130, 246, 0.06)",
+                                  width: 36,
+                                  height: 36,
+                                }}
+                              >
+                                <KeyRound size={18} />
+                              </IconButton>
+                            </span>
+                          </Tooltip>
                           {!approved ? (
                             <Tooltip title="Approve user">
                               <span>
@@ -313,6 +418,110 @@ export function UsersScreen() {
             })
         )}
       </Stack>
+      <Dialog
+        open={Boolean(resetTarget)}
+        onClose={closeResetDialog}
+        fullWidth
+        maxWidth="xs"
+      >
+        <Box component="form" onSubmit={handleResetPassword}>
+          <DialogTitle>Reset password</DialogTitle>
+          <DialogContent>
+            <Typography color="text.secondary" sx={{ mb: 2 }}>
+              Set a new password for{" "}
+              <strong>{resetTarget?.name || resetTarget?.email}</strong>. They
+              will need it the next time they sign in.
+            </Typography>
+            <Stack spacing={2}>
+              <TextField
+                autoFocus
+                required
+                fullWidth
+                type={showNewPassword ? "text" : "password"}
+                label="New password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                inputProps={{ minLength: 8 }}
+                helperText={PASSWORD_REQUIREMENTS_MESSAGE}
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        type="button"
+                        aria-label={
+                          showNewPassword
+                            ? "Hide new password"
+                            : "Show new password"
+                        }
+                        onClick={() =>
+                          setShowNewPassword((visible) => !visible)
+                        }
+                        edge="end"
+                      >
+                        {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
+              />
+              <TextField
+                required
+                fullWidth
+                type={showConfirmPassword ? "text" : "password"}
+                label="Confirm new password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        type="button"
+                        aria-label={
+                          showConfirmPassword
+                            ? "Hide confirm password"
+                            : "Show confirm password"
+                        }
+                        onClick={() =>
+                          setShowConfirmPassword((visible) => !visible)
+                        }
+                        edge="end"
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff size={18} />
+                        ) : (
+                          <Eye size={18} />
+                        )}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
+              />
+              {resetError && (
+                <Alert severity="error" role="alert">
+                  {resetError}
+                </Alert>
+              )}
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button
+              onClick={closeResetDialog}
+              disabled={Boolean(busyId)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={Boolean(busyId)}
+            >
+              Reset password
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
       <Dialog
         open={Boolean(deleteTarget)}
         onClose={() => {
