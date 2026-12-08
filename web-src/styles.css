@@ -1594,8 +1594,28 @@ tr:last-child td {
     transform: none;
   }
 
+  .topbar {
+    padding: 0.55rem 0.85rem;
+  }
+
+  .topbar .brand-pill img {
+    width: 42px;
+    height: 42px;
+  }
+
+  .topbar-icon {
+    width: 40px;
+    height: 40px;
+  }
+
   .bottom-tabs {
     border-radius: 0;
+    padding: 0.12rem 0.12rem 0.1rem;
+  }
+
+  .tab-link {
+    min-height: 54px;
+    padding: 0.18rem 0.2rem 0.12rem;
   }
 }
 
