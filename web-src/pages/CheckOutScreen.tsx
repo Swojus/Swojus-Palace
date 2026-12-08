@@ -89,7 +89,13 @@ export function CheckOutScreen() {
     : null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const isFutureDateCheckout = Boolean(eventDate && eventDate > today);
+  const lastAllowedCheckoutDate = eventDate ? new Date(eventDate) : null;
+  lastAllowedCheckoutDate?.setDate(lastAllowedCheckoutDate.getDate() + 1);
+  const isCheckoutDateUnavailable = Boolean(
+    eventDate &&
+      (eventDate > today ||
+        (lastAllowedCheckoutDate && today > lastAllowedCheckoutDate)),
+  );
   const [checkoutError, setCheckoutError] = React.useState("");
 
   const rows = React.useMemo<CheckoutRow[]>(
@@ -140,8 +146,10 @@ export function CheckOutScreen() {
   };
 
   const completeCheckOut = () => {
-    if (isFutureDateCheckout) {
-      setCheckoutError("Cannot complete checkout before the event date.");
+    if (isCheckoutDateUnavailable) {
+      setCheckoutError(
+        "Checkout is only available on the event date and the following day.",
+      );
       return;
     }
 
@@ -231,7 +239,7 @@ export function CheckOutScreen() {
         </p>
       </article>
 
-      {isFutureDateCheckout && (
+      {isCheckoutDateUnavailable && (
         <div
           className="material-card material-attention"
           style={{
@@ -242,7 +250,7 @@ export function CheckOutScreen() {
           }}
           role="alert"
         >
-          Cannot complete checkout before the event date.
+          Checkout is only available on the event date and the following day.
         </div>
       )}
 
@@ -379,11 +387,11 @@ export function CheckOutScreen() {
           width: "100%",
           maxWidth: 480,
           justifyContent: "center",
-          opacity: isFutureDateCheckout ? 0.6 : 1,
-          cursor: isFutureDateCheckout ? "not-allowed" : "pointer",
+          opacity: isCheckoutDateUnavailable ? 0.6 : 1,
+          cursor: isCheckoutDateUnavailable ? "not-allowed" : "pointer",
         }}
         onClick={completeCheckOut}
-        disabled={isFutureDateCheckout}
+        disabled={isCheckoutDateUnavailable}
       >
         <Check size={18} />
         Complete Check-Out

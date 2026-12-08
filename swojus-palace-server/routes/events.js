@@ -180,10 +180,16 @@ router.post("/:id/checkout", authMiddleware, async (req, res) => {
   const eventDate = ev.eventDate ? new Date(`${ev.eventDate}T00:00:00`) : null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  const lastAllowedCheckoutDate = eventDate ? new Date(eventDate) : null;
+  lastAllowedCheckoutDate?.setDate(lastAllowedCheckoutDate.getDate() + 1);
 
-  if (eventDate && eventDate > today) {
+  if (
+    eventDate &&
+    (eventDate > today ||
+      (lastAllowedCheckoutDate && today > lastAllowedCheckoutDate))
+  ) {
     return res.status(400).json({
-      error: "Cannot complete checkout before the event date.",
+      error: "Checkout is only available on the event date and the following day.",
     });
   }
 

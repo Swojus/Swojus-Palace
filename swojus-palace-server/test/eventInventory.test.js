@@ -20,6 +20,15 @@ function authenticateManager() {
   return jwt.sign({ userId, roleId: 2 }, jwtSecret);
 }
 
+function getLocalDateKey(offsetDays) {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 test("check-in adds the mattress inventory item to existing events", async () => {
   const eventId = new mongoose.Types.ObjectId();
   const event = {
@@ -49,7 +58,7 @@ test("check-out adds the mattress inventory item to legacy events", async () => 
   const eventId = new mongoose.Types.ObjectId();
   const event = {
     _id: eventId,
-    eventDate: "2020-01-01",
+    eventDate: getLocalDateKey(-1),
     inventory: [],
     save: jest.fn().mockResolvedValue(),
   };
@@ -69,4 +78,65 @@ test("check-out adds the mattress inventory item to legacy events", async () => 
     }),
   );
   expect(event.save).toHaveBeenCalled();
+});
+
+test("check-out is allowed the day after the event", async () => {
+  const eventId = new mongoose.Types.ObjectId();
+  const event = {
+    _id: eventId,
+    eventDate: getLocalDateKey(-1),
+    inventory: [],
+    save: jest.fn().mockResolvedValue(),
+  };
+  jest.spyOn(Event, "findById").mockResolvedValue(event);
+
+  const response = await request(app)
+    .post(`/api/events/${eventId}/checkout`)
+    .set("Authorization", `Bearer ${authenticateManager()}`)
+    .send({ returnedCounts: {} });
+
+  expect(response.statusCode).toBe(200);
+  expect(event.completed).toBe(true);
+  expect(event.save).toHaveBeenCalled();
+});
+
+test("check-out is rejected before the event date", async () => {
+  const eventId = new mongoose.Types.ObjectId();
+  const event = {
+    _id: eventId,
+    eventDate: getLocalDateKey(1),
+    inventory: [],
+    save: jest.fn().mockResolvedValue(),
+  };
+  jest.spyOn(Event, "findById").mockResolvedValue(event);
+
+  const response = await request(app)
+    .post(`/api/events/${eventId}/checkout`)
+    .set("Authorization", `Bearer ${authenticateManager()}`)
+    .send({ returnedCounts: {} });
+
+  expect(response.statusCode).toBe(400);
+  expect(response.body.error).toBe(
+    "Checkout is only available on the event date and the following day.",
+  );
+  expect(event.save).not.toHaveBeenCalled();
+});
+
+test("check-out is rejected more than one day after the event", async () => {
+  const eventId = new mongoose.Types.ObjectId();
+  const event = {
+    _id: eventId,
+    eventDate: getLocalDateKey(-2),
+    inventory: [],
+    save: jest.fn().mockResolvedValue(),
+  };
+  jest.spyOn(Event, "findById").mockResolvedValue(event);
+
+  const response = await request(app)
+    .post(`/api/events/${eventId}/checkout`)
+    .set("Authorization", `Bearer ${authenticateManager()}`)
+    .send({ returnedCounts: {} });
+
+  expect(response.statusCode).toBe(400);
+  expect(event.save).not.toHaveBeenCalled();
 });
